@@ -75,5 +75,5 @@ func DotEnvLoad() error {
 		env = string(EnvironmentLocal)
 	}
 
-	return godotenv.Load(fmt.Sprintf(`.env.%s`, env))
+	return godotenv.Load(fmt.Sprintf(`../.env.%s`, env))
 }
