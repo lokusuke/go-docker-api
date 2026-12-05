@@ -30,6 +30,9 @@ RUN addgroup -S migrator && adduser -D -S migrator -G migrator
 # ビルドステージでビルドしたバイナリをコピー
 COPY --from=builder --chown=migrator:migrator /migrator/main .
 
+# マイグレーションSQLファイルをコピー
+COPY --from=builder --chown=migrator:migrator /migrator/migrations ./migrations
+
 # 実行ユーザーを切り替え
 USER migrator
 
@@ -37,4 +40,7 @@ USER migrator
 EXPOSE 8080
 
 # バイナリを実行
-CMD ["./main"]
+# ENTRYPOINTは--modeのオプション引数(up/down/status)を受け取る
+# CMDは--modeオプションが指定されていない場合の安全策として実行する
+ENTRYPOINT ["./main"]
+CMD ["--mode", "status"]
