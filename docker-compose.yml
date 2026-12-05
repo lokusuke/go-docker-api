@@ -1,0 +1,67 @@
+services:
+  # データベース
+  db:
+    image: postgres:19-alpine3.24
+    container_name: users-db
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - 5433:5432
+    volumes:
+      - users_db_data:/var/lib/postgresql
+      - ./ops/db-migrator/seeds:/db/seeds:ro # シードフォルダをマウント
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - users_app_network
+
+  # マイグレーション
+  # profilesグループによりdocker compose run db-migrator --mode up/down/status で実行
+  # --mode オプション(up/down/status)必須
+  db-migrator:
+    build:
+      context: ./ops/db-migrator/
+    environment:
+      DB_HOST: db
+      DB_PORT: ${DB_PORT}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      DB_SSL_MODE: ${DB_SSL_MODE}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - users_app_network
+    profiles:
+      - migrate
+
+  # アプリケーション
+  app:
+    build:
+      context: ./services/
+    environment:
+      DB_HOST: db
+      DB_PORT: ${DB_PORT}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      DB_SSL_MODE: ${DB_SSL_MODE}
+    ports:
+      - 8080:8080
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - users_app_network
+
+volumes:
+  users_db_data:
+networks:
+  users_app_network:
+    name: go-docker-api-network
